@@ -1,0 +1,36 @@
+
+export const path = {
+//   homePage: "/",
+//   category: "/category/:categoryId",
+//   pageNotFound: "*",
+//   signUp: "/sign-up",
+//   logIn: "/log-in",
+//   student: "/student",
+//   teacher: "/teacher",
+//   admin: "/admin",
+//   dashboard: "dashboard",
+//   managerUser: "manager-user",
+//   managerCategory: "manager-category",
+//   myCourse: "my-courses",
+//   blog: "blog",
+//   contact: "contact",
+//   myAccount: "my-account",
+//   myLearning: "my-learning",
+//   coursesDetail: "courses-detail/:courseId",
+//   managerCourse: "manager-course",
+//   cart: "cart",
+//   search: "search",
+loginPage: "/",
+signupPage: "/sign-up",
+adminTemplate: "/admin",
+
+
+
+dashboard: "dashboard",
+user: "user",
+order: "order", 
+feedback: "feedback",
+review: "review",
+product: "product",
+category: "category",
+};
