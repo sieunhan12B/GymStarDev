@@ -17,7 +17,7 @@ import {
 } from '@ant-design/icons';
 import {Button, Image, Layout, Menu } from 'antd';
 import { Outlet, useNavigate } from 'react-router-dom';
-import { path } from '../common/path';
+import { path } from '@/common/path';
 
 const { Header, Content, Footer, Sider } = Layout;
 
@@ -56,7 +56,7 @@ const menuItems = [
   {
     key:path.feedback,
     icon:<FormOutlined />,
-    label:'Phản hồi',
+    label:'Góp ý',
   },
  
   {

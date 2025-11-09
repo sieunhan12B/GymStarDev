@@ -1,15 +1,15 @@
 
 import AdminTemplate from "@/templates/AdminTemplate";
 import Login from "@/pages/Login/Login";
-import { path } from "../common/path";
+import { path } from "@/common/path";
 import Signup from "@/pages/Signup/Signup";
 import User from "@/pages/User/User";
 import Review from "@/pages/Review/Review";
 import Order from "@/pages/Order/Order";
 import Feedback from "@/pages/Feedback/Feedback";
 import Dashboard from "@/pages/Dashboard/Dashboard";
-import Product from "../pages/Product/Product";
-import Category from "../pages/Category/Category";
+import Product from "@/pages/Product/Product";
+import Category from "@/pages/Category/Category";
 
 export const AppRouter = [
     {

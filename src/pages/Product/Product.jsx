@@ -1,7 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Table, Tag, Button, Input, Select, Modal, Image, Space, Card, Descriptions } from 'antd';
 import { EyeOutlined, EditOutlined, DeleteOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import { productData } from '@/data/productData.js';
+import DataTable from '@/components/DataTable/DataTable';
+import Header from '@/components/Header/Header';
+import { removeVietnameseTones } from '@/utils/removeVietnameseTones';
 
 const Product = () => {
   // ===== STATE =====
@@ -9,9 +12,23 @@ const Product = () => {
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const [loading, setLoading] = useState(true); // ✅ thêm loading
+  const [data, setData] = useState([]);
+
+  // ===== EFFECT: mô phỏng fetch data =====
+  useEffect(() => {
+    setLoading(true);
+    // mô phỏng gọi API (fetch, axios,...)
+    const timer = setTimeout(() => {
+      setData(productData);
+      setLoading(false);
+    }, 500); // delay 1s cho UX mượt
+
+    return () => clearTimeout(timer);
+  }, []);
 
   // ===== UTILITIES =====
-  const formatPrice = (price) => 
+  const formatPrice = (price) =>
     new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
 
   const calculateFinalPrice = (price, discount) => price - (price * discount / 100);
@@ -22,10 +39,9 @@ const Product = () => {
   };
 
   // ===== FILTERING =====
-  const filteredData = productData.filter(item => {
+  const filteredData = data.filter(item => {
     const matchesSearch =
-      item.name.toLowerCase().includes(searchText.toLowerCase()) ||
-      item.category.toLowerCase().includes(searchText.toLowerCase());
+      removeVietnameseTones(item.name).toLowerCase().includes(searchText.toLowerCase()) 
     const matchesCategory = categoryFilter === 'all' || item.category === categoryFilter;
     return matchesSearch && matchesCategory;
   });
@@ -60,6 +76,7 @@ const Product = () => {
       dataIndex: 'price',
       key: 'price',
       width: 130,
+      sorter: (a, b) => a.price - b.price,
       render: (price) => <span className="text-gray-600">{formatPrice(price)}</span>,
     },
     {
@@ -67,6 +84,7 @@ const Product = () => {
       dataIndex: 'discount',
       key: 'discount',
       width: 100,
+      sorter: (a, b) => a.discount - b.discount,
       render: (discount) =>
         discount > 0 ? <Tag color="red" className="rounded-full">-{discount}%</Tag> : <Tag color="default" className="rounded-full">0%</Tag>,
     },
@@ -101,6 +119,12 @@ const Product = () => {
             {totalStock}
           </Tag>
         );
+      },
+      // ✅ Thêm sorter
+      sorter: (a, b) => {
+        const stockA = a.variants.reduce((sum, v) => sum + v.stock, 0);
+        const stockB = b.variants.reduce((sum, v) => sum + v.stock, 0);
+        return stockA - stockB; // sắp xếp tăng dần
       },
     },
     {
@@ -147,57 +171,6 @@ const Product = () => {
       ),
     },
   ];
-
-  // ===== RENDER HELPERS =====
-  const renderHeader = () => (
-    <div className="p-6 border-b border-gray-200">
-      <div className="flex justify-between items-center mb-4">
-        <h1 className="text-2xl font-bold text-gray-900">Quản lý sản phẩm</h1>
-        <Button type="primary" icon={<PlusOutlined />} size="large" className="bg-blue-500">
-          Thêm sản phẩm
-        </Button>
-      </div>
-      {renderFilters()}
-    </div>
-  );
-
-  const renderFilters = () => (
-    <div className="flex gap-4 flex-wrap">
-      <Input
-        placeholder="Tìm kiếm sản phẩm..."
-        prefix={<SearchOutlined className="text-gray-400" />}
-        value={searchText}
-        onChange={(e) => setSearchText(e.target.value)}
-        className="w-64"
-        size="large"
-      />
-      <Select value={categoryFilter} onChange={setCategoryFilter} className="w-48" size="large">
-        {categories.map(cat => (
-          <Select.Option key={cat} value={cat}>
-            {cat === 'all' ? 'Tất cả danh mục' : cat}
-          </Select.Option>
-        ))}
-      </Select>
-    </div>
-  );
-
-  const renderTable = () => (
-    <div className="p-6">
-      <Table
-        columns={productColumns}
-        dataSource={filteredData}
-        rowKey="id"
-        pagination={{
-          pageSize: 10,
-          showSizeChanger: true,
-          showTotal: (total, range) => `${range[0]}-${range[1]} của ${total} sản phẩm`,
-        }}
-        scroll={{ x: 1200 }}
-        className="border border-gray-200 rounded-lg"
-      />
-    </div>
-  );
-
   const renderProductModal = () => (
     <Modal
       title={null}
@@ -287,8 +260,23 @@ const Product = () => {
   // ===== MAIN RENDER =====
   return (
     <div className="bg-white rounded-lg shadow-sm">
-      {renderHeader()}
-      {renderTable()}
+      <Header
+        searchText={searchText}
+        setSearchText={setSearchText}
+        categoryFilter={categoryFilter}
+        setCategoryFilter={setCategoryFilter}
+        categories={categories}
+        onAddItem={() => { }}
+        itemName={"sản phẩm"}
+        addItemOn={true}
+      />
+      <DataTable
+        columns={productColumns}
+        dataSource={filteredData}
+        loading={loading}
+        totalText="sản phẩm"
+      />
+
       {renderProductModal()}
     </div>
   );

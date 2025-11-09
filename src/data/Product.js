@@ -16,15 +16,15 @@ import { useDispatch, useSelector } from 'react-redux';
 import { showMessage } from 'react-native-flash-message';
 
 // --- Local Imports ---
-import { getProductById } from '../services/productService';
-import { getActivePrice, getOriginalPrice, calculateAverageRating } from '../utils/productUtils';
-import { addToCart, removeFromCart } from '../store/cartSlice';
-import { addToWishlist, removeFromWishlist } from '../store/wishlistSlice';
-import { components } from '../components';
-import { theme } from '../constants';
-import { svg } from '../svg';
-import ImageModal from '../components/common/ImageModal';
-import Reviews from '../components/review/Reviews';
+import { getProductById } from '@/services/productService';
+import { getActivePrice, getOriginalPrice, calculateAverageRating } from '@/utils/productUtils';
+import { addToCart, removeFromCart } from '@/store/cartSlice';
+import { addToWishlist, removeFromWishlist } from '@/store/wishlistSlice';
+import { components } from '@/components';
+import { theme } from '@/constants';
+import { svg } from '@/svg';
+import ImageModal from '@/components/common/ImageModal';
+import Reviews from '@/components/review/Reviews';
 
 const { width } = Dimensions.get('window');
 

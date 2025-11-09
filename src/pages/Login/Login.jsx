@@ -3,7 +3,7 @@ import { Input, Button, Form, Typography, Image } from "antd";
 import { EyeInvisibleOutlined, EyeTwoTone } from "@ant-design/icons";
 import logo from "@/assets/images/logo.svg"; // đổi đường dẫn nếu khác
 import { Link, useNavigate } from "react-router-dom";
-import { path } from "../../common/path";
+import { path } from "@/common/path";
 const { Title, Text } = Typography;
 
 const Login = () => {
