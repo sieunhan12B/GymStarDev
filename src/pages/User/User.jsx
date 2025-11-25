@@ -1,74 +1,136 @@
-import React, { useEffect, useState } from 'react'
-import { Table, Tag, Button, Input, Select, Modal, Image, Space, Card, Descriptions } from 'antd';
-import { EyeOutlined, EditOutlined, DeleteOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
-import { userData } from '@/data/userData.js';
-import Header from '@/components/Header/Header';
+import { Form, Radio, DatePicker, Select } from "antd";
+import { EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import DataTable from '@/components/DataTable/DataTable';
+import Header from '@/components/Header/Header';
+import { userService } from '@/services/user.service';
 import dayjs from 'dayjs';
+import { useState, useEffect, useContext } from "react";
+import { NotificationContext } from "@/App";
+import { Button, Space, Modal, Input, Tag } from 'antd';
 import { removeVietnameseTones } from '@/utils/removeVietnameseTones';
+
+
+
 
 const User = () => {
   // ===== STATE =====
   const [searchText, setSearchText] = useState('');
-  const [loading, setLoading] = useState(true); // ✅ thêm loading
+  const [loading, setLoading] = useState(true);
   const [data, setData] = useState([]);
+  const [editingUser, setEditingUser] = useState(null); // user đang sửa
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const { showNotification } = useContext(NotificationContext);
+  const [openModal, setOpenModal] = useState(false);
+  const [selectedUser, setSelectedUser] = useState(null);
 
-  // ===== EFFECT: mô phỏng fetch data =====
-  useEffect(() => {
+
+  const [form] = Form.useForm();
+
+  // ===== LẤY DANH SÁCH NGƯỜI DÙNG =====
+  const fetchUsers = async () => {
     setLoading(true);
-    // mô phỏng gọi API (fetch, axios,...)
-    const timer = setTimeout(() => {
-      setData(userData);
+    try {
+      const response = await userService.getAll();
+      setData(response.data.data);
+      showNotification(response.data.message, "success");
+    } catch (error) {
+      showNotification('Tải danh sách người dùng thất bại!', "error");
+    } finally {
       setLoading(false);
-    }, 500); // delay 1s cho UX mượt
-
-    return () => clearTimeout(timer);
-  }, []);
+    }
+  };
 
   // ===== FILTERING =====
   const filteredData = data.filter(item => {
-    const matchesSearch =
-     removeVietnameseTones(item.name).toLowerCase().trim().includes(searchText.toLowerCase())
-    return matchesSearch;
+    if (!searchText) return true; // nếu searchText rỗng thì hiển thị tất cả
+    const fullName = removeVietnameseTones(item.full_name || '').toLowerCase();
+    return fullName.includes(searchText.toLowerCase());
   });
+
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  // ===== HÀM MỞ MODAL EDIT =====
+  const handleEdit = (user) => {
+    setEditingUser(user);
+    form.setFieldsValue({
+      full_name: user.full_name,
+      gender: user.gender,
+      birth_date: user.birth_date ? dayjs(user.birth_date, "DD-MM-YYYY") : null,
+
+    });
+    setIsModalOpen(true);
+  };
+
+
+
+  // ===== HÀM LƯU THAY ĐỔI =====
+  const handleSave = async () => {
+    try {
+      const values = await form.validateFields();
+      const updatedData = {
+        ...values,
+        birth_date: values.birth_date ? values.birth_date.format("DD-MM-YYYY") : null
+      };
+      const res= await userService.updateInfo(editingUser.user_id, updatedData);
+      showNotification(res.data.message, 'success');
+      setIsModalOpen(false);
+      fetchUsers(); // tải lại danh sách
+    } catch (error) {
+      console.log(error)
+      showNotification('Cập nhật người dùng thất bại!', 'error');
+    }
+  };
+
+  const openDisableModal = (record) => {
+    setSelectedUser(record);
+    setOpenModal(true);
+  };
+
+
+  // ===== HÀM CHUYỂN TRẠNG THÁI NGƯỜI DÙNG =====
+  const handleDisableUser = async () => {
+    if (!selectedUser) return;
+
+    try {
+      const res = await userService.updateStatus(selectedUser.user_id);
+      showNotification(res.data.message, "success");
+      setOpenModal(false);
+      fetchUsers();
+    } catch (error) {
+      showNotification("Cập nhật trạng thái thất bại!", "error");
+    }
+  };
+
+
 
   // ===== TABLE COLUMNS =====
   const userColumns = [
     {
       title: 'User',
-      dataIndex: 'name',
-      key: 'name',
-      width: 250,
+      dataIndex: 'full_name',
+      key: 'full_name',
       render: (_, record) => (
-        <div className="flex items-center gap-3">
-          <div className="flex flex-col">
-            <span className="font-medium text-gray-900">{record.name}</span>
-            <span className="text-gray-400 text-sm">{record.email}</span>
-          </div>
+        <div className="flex flex-col">
+          <span>{record.full_name}</span>
+          <span className="text-gray-400 text-sm">{record.email}</span>
         </div>
       ),
     },
     {
-      title: 'Phone',
-      dataIndex: 'phone',
-      key: 'phone',
-      width: 140,
-      render: (phone) => <span className="text-gray-600">{phone}</span>,
+      title: 'Birthday',
+      dataIndex: 'birth_date',
+      key: 'birth_date',
+      render: (date) => date ? date : "——",
     },
-
     {
       title: 'Gender',
       dataIndex: 'gender',
       key: 'gender',
-      width: 120,
-      filters: [
-        { text: 'Male', value: 'male' },
-        { text: 'Female', value: 'female' },
-      ],
-      onFilter: (value, record) => record.gender === value,
       render: (gender) => (
-        <Tag color={gender === 'male' ? 'blue' : 'pink'} className="rounded-full">
-          {gender === 'male' ? 'Male' : 'Female'}
+        <Tag color={gender === 'nam' ? 'blue' : gender === 'nữ' ? 'pink' : undefined}>
+          {gender === 'nam' ? 'Nam' : gender === 'nữ' ? 'Nữ' : '——'}
         </Tag>
       ),
     },
@@ -79,11 +141,14 @@ const User = () => {
       width: 100,
       filters: [
         { text: 'Admin', value: 'admin' },
-        { text: 'User', value: 'user' },
+        { text: 'Customer', value: 'customer' },
       ],
       onFilter: (value, record) => record.role === value,
       render: (role) => (
-        <Tag color={role === 'admin' ? 'gold' : 'green'} className="rounded-full">
+        <Tag
+          color={role === 'admin' ? 'gold' : 'green'}
+          className="rounded-full"
+        >
           {role.toUpperCase()}
         </Tag>
       ),
@@ -95,13 +160,19 @@ const User = () => {
       width: 120,
       filters: [
         { text: 'Active', value: 'active' },
-        { text: 'InActive', value: 'inactive' },
-        { text: 'Banned', value: 'banned' },
+        { text: 'Disable', value: 'disabled' },
       ],
       onFilter: (value, record) => record.status === value,
       render: (status) => {
-        const color = status === 'active' ? 'green' : status === 'inactive' ? 'gray' : 'red';
-        return <Tag color={color} className="rounded-full">{status.toUpperCase()}</Tag>;
+        const color = status === 'active' ? 'green' : 'red';
+        return (
+          <Tag
+            color={color}
+            className="rounded-full"
+          >
+            {status.toUpperCase()}
+          </Tag>
+        );
       },
     },
     {
@@ -109,48 +180,87 @@ const User = () => {
       dataIndex: 'createdAt',
       key: 'createdAt',
       width: 130,
-      render: (date) => dayjs(date).format('DD/MM/YYYY'),
+      render: (date) =>
+        dayjs(date, "HH:mm:ss DD/MM/YYYY").isValid()
+          ? dayjs(date, "HH:mm:ss DD/MM/YYYY").format("DD/MM/YYYY")
+          : "—",
     },
+
     {
       title: 'Action',
       key: 'action',
-      width: 150,
-      fixed: 'right',
       render: (_, record) => (
         <Space size="small">
           <Button
-            type="default"
             icon={<EditOutlined />}
-            size="small"
-            className="text-orange-500 border-orange-500 hover:bg-orange-50"
+            onClick={() => handleEdit(record)}
           />
-          <Button type="default" danger icon={<DeleteOutlined />} size="small" />
+          <Button
+            type="default"
+            danger
+            icon={<DeleteOutlined />}
+            size="small"
+            onClick={() => openDisableModal(record)}
+          />
         </Space>
       ),
     },
-
   ];
-  // ===== MAIN RENDER =====
+
   return (
-
     <div className="bg-white rounded-lg shadow-sm">
-      <Header
-        searchText={searchText}
-        setSearchText={setSearchText}
+      <Header searchText={searchText} setSearchText={setSearchText} itemName="người dùng" categoryFilterOn={false} />
+      <DataTable columns={userColumns} dataSource={filteredData} totalText="người dùng" loading={loading} />
 
-        onAddItem={() => { }}
-        itemName={"người dùng"}
-        categoryFilterOn={false}
-      />
-      <DataTable
-        columns={userColumns}
-        dataSource={filteredData}
-        totalText="người dùng"
-        loading={loading}
-      />
+      {/* ===== MODAL EDIT ===== */}
+      <Modal
+        title="Chỉnh sửa người dùng"
+        open={isModalOpen}
+        onOk={handleSave}
+        onCancel={() => setIsModalOpen(false)}
+        okText="Lưu"
+        cancelText="Hủy"
+        centered
+      >
+        <Form form={form} layout="vertical">
+          <Form.Item name="full_name" label="Họ và tên" rules={[{ required: true, message: 'Vui lòng nhập tên!' }]}>
+            <Input />
+          </Form.Item>
+
+          <Form.Item name="gender" label="Giới tính" rules={[{ required: true }]}>
+            <Radio.Group>
+              <Radio value="nam">Nam</Radio>
+              <Radio value="nữ" >Nữ </Radio>
+            </Radio.Group>
+          </Form.Item>
+
+          <Form.Item name="birth_date" label="Ngày sinh">
+            <DatePicker format="DD-MM-YYYY" />
+          </Form.Item>
+
+
+        </Form>
+      </Modal>
+
+
+      <Modal
+        title="Xác nhận thay đổi trạng thái"
+        open={openModal}
+        onCancel={() => setOpenModal(false)}
+        okText="Xác nhận"
+        cancelText="Hủy"
+        okButtonProps={{ danger: true }}
+        onOk={handleDisableUser}
+      >
+        <p>
+          Bạn có chắc muốn {selectedUser?.status === "active" ? "vô hiệu hoá" : "kích hoạt"} người dùng:
+          <b> {selectedUser?.full_name}</b> không?
+        </p>
+      </Modal>
 
     </div>
   )
 }
 
-export default User
+
+export default User;

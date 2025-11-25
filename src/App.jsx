@@ -1,17 +1,51 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import AdminTemplate from './templates/AdminTemplate';
-import Login from './pages/Login/Login';
-// import Dashboard from './pages/Dashboard';
-// import Products from './pages/Products';
-// import Users from './pages/Users';
-// import Orders from './pages/Orders';
-// import Login from './pages/Login';
+import { BrowserRouter, Routes, Route, RouterProvider } from 'react-router-dom';
+import { Button, notification } from 'antd';
+import { createBrowserRouter } from "react-router-dom";
+import { AppRouter } from "@/routes/AppRouter";
+import { ToastContainer, toast, Bounce } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
+import React from "react";
+export const NotificationContext = React.createContext();
+
 
 function App() {
-  return (
-  //  <AdminTemplate />
-  <Login />
+  const router = createBrowserRouter(
+    [...AppRouter],
+  );
 
+
+  const showNotification = (content, type, duration = 4000) => {
+    toast[type](content, {
+      position: "top-right",
+      autoClose: duration,
+      hideProgressBar: false,
+      closeOnClick: true,
+      pauseOnHover: true,
+      progress: undefined,
+      theme: "light",
+      transition: Bounce,
+    });
+  };
+
+  notification.config({
+    placement: 'topRight',
+    duration: 3, // giây
+    top: 50,
+    rtl: false,
+  });
+
+
+  return (
+    <>
+      <NotificationContext.Provider
+        value={{
+          showNotification: showNotification,
+        }}
+      >
+        <ToastContainer />
+        <RouterProvider router={router} />
+      </NotificationContext.Provider>
+    </>
   );
 }
 

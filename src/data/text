@@ -1,0 +1,289 @@
+import React, { useEffect, useState } from 'react';
+import { Table, Tag, Button, Image, Space, Card, Descriptions, Modal } from 'antd';
+import { EyeOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
+import Header from '@/components/Header/Header';
+import DataTable from '@/components/DataTable/DataTable';
+import { removeVietnameseTones } from '@/utils/removeVietnameseTones';
+import { productService } from '../../services/product.service';
+
+const Product = () => {
+  const [searchText, setSearchText] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [isModalVisible, setIsModalVisible] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState([]);
+
+  // ===== FETCH PRODUCTS =====
+  const fetchProducts = async () => {
+    setLoading(true);
+    try {
+      const response = await productService.getAll();
+      setData(response.data.data);
+    } catch (err) {
+      console.error("Lỗi fetch sản phẩm:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchProducts();
+  }, []);
+
+  // ===== UTILITIES =====
+  const formatPrice = (price) =>
+    new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(Number(price));
+
+
+  // Lấy giá thấp nhất từ biến thể
+  const getMinPrice = (variants) => {
+    return Math.min(...variants.map(v => Number(v.price)));
+  };
+
+  // Map variant với ảnh theo màu
+  const mapVariantsWithImages = (product) => {
+    if (!product.variants || !product.colors) return [];
+    return product.variants.map(variant => {
+      const colorGroup = product.colors.find(c => c.color === variant.color);
+      return {
+        ...variant,
+        images: colorGroup ? colorGroup.images : [],
+        thumbnail: product.thumbnail
+      };
+    });
+  };
+
+  const handleViewDetails = (product) => {
+    const variantsWithImages = mapVariantsWithImages(product);
+    setSelectedProduct({
+      ...product,
+      variants: variantsWithImages,
+      specs: product.specs || {}
+    });
+    setIsModalVisible(true);
+  };
+
+  // ===== FILTERING =====
+  const filteredData = data.filter(item => {
+    const matchesSearch = removeVietnameseTones(item.name).toLowerCase().includes(searchText.toLowerCase());
+    const matchesCategory = categoryFilter === 'all' || item.category_name === categoryFilter;
+    return matchesSearch && matchesCategory;
+  });
+
+  const categories = ['all', ...new Set(data.map(item => item.category_name))];
+
+  // ===== TABLE COLUMNS =====
+  const productColumns = [
+    {
+      title: 'Hình ảnh',
+      dataIndex: 'thumbnail',
+      key: 'thumbnail',
+      width: 100,
+      render: (thumbnail) => <Image src={thumbnail} alt="product" width={60} height={60} className="rounded-lg object-cover" />,
+    },
+    {
+      title: 'Tên sản phẩm',
+      dataIndex: 'name',
+      key: 'name',
+      width: 250,
+      render: (text) => <span className="font-medium text-gray-900">{text}</span>,
+    },
+    {
+      title: 'Trạng thái',
+      dataIndex: 'status',
+      key: 'status',
+      width: 120,
+      render: (status) => {
+        let color = status === 'active' ? 'green' : 'red';
+        let text = status === 'active' ? 'Đang kinh doanh' : 'Ngừng kinh doanh';
+        return <Tag color={color} className="rounded-full">{text}</Tag>
+      }
+    },
+    {
+      title: 'Danh mục',
+      dataIndex: 'category_name',
+      key: 'category',
+      width: 130,
+      render: (_, record) => <Tag color="blue" className="rounded-full">{record.parent_category_name?record.parent_category_name:"—"}/{record.category_name}</Tag>,
+    },
+    {
+      title: 'Giảm giá',
+      dataIndex: 'discount',
+      key: 'discount',
+      width: 100,
+      sorter: (a, b) => a.discount - b.discount,
+      render: (discount) =>
+        discount > 0 ? <Tag color="red" className="rounded-full">{discount}%</Tag> : <Tag color="default" className="rounded-full">0%</Tag>,
+    },
+    {
+      title: 'Biến thể',
+      dataIndex: 'variants',
+      key: 'variants',
+      width: 100,
+      align: 'center',
+      render: (variants) => <Tag color="purple" className="rounded-full">{variants.length} biến thể</Tag>,
+    },
+    {
+      title: 'Tồn kho',
+      dataIndex: 'variants',
+      key: 'stock',
+      width: 100,
+      align: 'center',
+      render: (variants) => {
+        const totalStock = variants.reduce((sum, v) => sum + v.stock, 0);
+        return (
+          <Tag color={totalStock > 10 ? 'green' : totalStock > 0 ? 'orange' : 'red'} className="rounded-full">
+            {totalStock}
+          </Tag>
+        );
+      },
+      sorter: (a, b) => {
+        const stockA = a.variants.reduce((sum, v) => sum + v.stock, 0);
+        const stockB = b.variants.reduce((sum, v) => sum + v.stock, 0);
+        return stockA - stockB;
+      },
+    },
+    {
+      title: 'Thao tác',
+      key: 'action',
+      width: 150,
+      fixed: 'right',
+      render: (_, record) => (
+        <Space size="small">
+          <Button type="primary" icon={<EyeOutlined />} size="small" onClick={() => handleViewDetails(record)} className="bg-blue-500 hover:bg-blue-600">Xem</Button>
+          <Button type="default" icon={<EditOutlined />} size="small" className="text-orange-500 border-orange-500 hover:bg-orange-50" />
+          <Button type="default" danger icon={<DeleteOutlined />} size="small" />
+        </Space>
+      ),
+    },
+  ];
+
+  const variantColumns = [
+    { title: 'SKU', dataIndex: 'sku', key: 'sku', render: (text) => <span className="font-mono text-sm">{text}</span> },
+    { title: 'Màu sắc', dataIndex: 'color', key: 'color', render: (color) => <Tag color="cyan">{color}</Tag> },
+    { title: 'Kích thước', dataIndex: 'size', key: 'size', render: (size) => <Tag color="geekblue">{size}</Tag> },
+    {
+      title: 'Tồn kho',
+      dataIndex: 'stock',
+      key: 'stock',
+      render: (stock) => (
+        <Tag color={stock > 10 ? 'green' : stock > 0 ? 'orange' : 'red'}>
+          {stock} sản phẩm
+        </Tag>
+      ),
+    },
+    {
+      title: 'Hình ảnh',
+      dataIndex: 'images',
+      key: 'images',
+      render: (images = []) => (
+        <Image.PreviewGroup>
+          <div className="flex gap-2">
+            {images.slice(0, 3).map((img, idx) => (
+              <Image key={idx} src={img} width={50} height={50} className="rounded object-cover" />
+            ))}
+          </div>
+        </Image.PreviewGroup>
+      ),
+    },
+  ];
+
+  // ===== MODAL =====
+  const renderProductModal = () => (
+    <Modal
+      title={null}
+      open={isModalVisible}
+      onCancel={() => setIsModalVisible(false)}
+      footer={null}
+      width={900}
+      centered
+    >
+      {selectedProduct && (
+        <div className="py-4">
+          <div className="mb-6">
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">{selectedProduct.name}</h2>
+            <Tag color="blue" className="text-sm">{selectedProduct.parent_category_name?selectedProduct.parent_category_name:"—"}  /{selectedProduct.category_name}</Tag>
+          </div>
+
+          <Card className="mb-6 bg-gray-50">
+            <div className="grid grid-cols-2 gap-6">
+              <div>
+                <Image src={selectedProduct.thumbnail} alt={selectedProduct.name} className="rounded-lg w-full" />
+              </div>
+              <div>
+                <Descriptions column={1} bordered size="small">
+                  <Descriptions.Item label="Mô tả">{selectedProduct.description}</Descriptions.Item>
+                  <Descriptions.Item label="Giá gốc">
+                    <span className="text-gray-500 line-through">
+                      {formatPrice(getMinPrice(selectedProduct.variants))}
+                    </span>
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Giảm giá">
+                    <Tag color="red">{selectedProduct.discount}%</Tag>
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Giá bán">
+                    <span className="text-xl font-bold text-green-600">
+                      {formatPrice(getMinPrice(selectedProduct.variants))}
+                    </span>
+                  </Descriptions.Item>
+                </Descriptions>
+              </div>
+            </div>
+          </Card>
+
+           <Card title="Thông số kỹ thuật" className="mb-6" size="small">
+                <Descriptions column={2} bordered size="small">
+                  {Object.entries(selectedProduct.specs).map(([key, value]) => (
+                    <Descriptions.Item key={key} label={key.charAt(0).toUpperCase() + key.slice(1)}>
+                      {value}
+                    </Descriptions.Item>
+                  ))}
+                </Descriptions>
+              </Card>
+
+          <Card title={`Biến thể sản phẩm (${selectedProduct.variants.length})`} size="small">
+            <Table
+              columns={variantColumns}
+              dataSource={selectedProduct.variants}
+              rowKey="product_variant_id"
+              pagination={false}
+              size="small"
+            />
+          </Card>
+
+          <div className="flex justify-end gap-3 mt-6">
+            <Button size="large" onClick={() => setIsModalVisible(false)}>Đóng</Button>
+            <Button type="primary" icon={<EditOutlined />} size="large" className="bg-orange-500">Chỉnh sửa</Button>
+            <Button type="primary" danger icon={<DeleteOutlined />} size="large">Xóa sản phẩm</Button>
+          </div>
+        </div>
+      )}
+    </Modal>
+  );
+
+  // ===== MAIN RENDER =====
+  return (
+    <div className="bg-white rounded-lg shadow-sm">
+      <Header
+        searchText={searchText}
+        setSearchText={setSearchText}
+        categoryFilter={categoryFilter}
+        setCategoryFilter={setCategoryFilter}
+        categories={categories}
+        onAddItem={() => { }}
+        itemName={"sản phẩm"}
+        addItemOn={true}
+      />
+      <DataTable
+        columns={productColumns}
+        dataSource={filteredData}
+        loading={loading}
+        totalText="sản phẩm"
+      />
+      {renderProductModal()}
+    </div>
+  );
+};
+
+export default Product;

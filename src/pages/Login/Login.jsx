@@ -30,7 +30,7 @@ const Login = () => {
         {/* Title */}
         <div className="mb-4">
           <Title level={4} className="font-bold tracking-wide">
-            GYMSTAR LOGIN
+            GYMSTAR ADMIN LOGIN
           </Title>
           <Text className="text-gray-500 text-sm">
             Shop your styles, save top picks to your wishlist,<br />

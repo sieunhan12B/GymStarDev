@@ -20,7 +20,7 @@ const DataTable = ({ columns, dataSource, totalText,loading }) => {
                 scroll={{ x: 1200 }}
                 className="border border-gray-200 rounded-lg"
             />
-            </ConfigProvider>   
+            </ConfigProvider>    
         </div>
     )
 }
